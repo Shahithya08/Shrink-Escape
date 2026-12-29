@@ -173,6 +173,8 @@ export class Player {
         this.y = p.y - halfH;
         this.vy = 0;
         this.grounded = true;
+        if (p.dx) this.x += p.dx;
+        if (p.dy) this.y += p.dy;
         break;
       }
     }

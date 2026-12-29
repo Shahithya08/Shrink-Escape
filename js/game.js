@@ -1,5 +1,5 @@
 import { Player } from "./player.js";
-import { Orb, Hazard, Obstacle } from "./obstacles.js";
+import { Orb, Hazard, Obstacle, MovingPlatform } from "./obstacles.js";
 
 const BEST_SCORE_KEY = "shrink_escape_best_score";
 
@@ -84,14 +84,14 @@ export class Game {
       this.spawnPoint = { x: 150, y: 470 };
       this.platforms = [
         { x: 100, y: 500, w: 700, h: 24 },
-        { x: 180, y: 360, w: 200, h: 18 },
+        new MovingPlatform(180, 360, 170, 18, { axis: "x", range: 45, speed: 1.6 }),
         { x: 500, y: 320, w: 240, h: 18 },
       ];
       this.obstacles = [
         // Tight low passage (26px clearance)
         new Obstacle(240, 422, 110, 52, "low_ceiling"),
-        // Tall barrier right after
-        new Obstacle(420, 432, 22, 68, "full_barrier"),
+        // Moving tall barrier
+        new Obstacle(420, 432, 22, 68, "full_barrier", { axis: "y", range: 24, speed: 2.0 }),
         // Narrow gap on upper right platform (22px gap)
         new Obstacle(570, 250, 18, 70, "narrow_gap"),
         new Obstacle(610, 250, 18, 70, "narrow_gap"),
@@ -240,6 +240,13 @@ export class Game {
     if (this.arena.w <= this.minArenaSize || this.arena.h <= this.minArenaSize) {
       this.gameOver();
       return;
+    }
+
+    for (let i = 0; i < this.platforms.length; i++) {
+      if (this.platforms[i].update) this.platforms[i].update(dt);
+    }
+    for (let i = 0; i < this.obstacles.length; i++) {
+      this.obstacles[i].update(dt);
     }
 
     this.player.update(dt, this.input, this.arena, this.platforms, this.obstacles);

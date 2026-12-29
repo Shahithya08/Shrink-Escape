@@ -86,12 +86,27 @@ export class Hazard {
 }
 
 export class Obstacle {
-  constructor(x, y, w, h, type = "full_barrier") {
+  constructor(x, y, w, h, type = "full_barrier", motion = null) {
+    this.baseX = x;
+    this.baseY = y;
     this.x = x;
     this.y = y;
     this.w = w;
     this.h = h;
     this.type = type; // 'low_ceiling' | 'narrow_gap' | 'full_barrier'
+    this.motion = motion; // { axis: 'x'|'y', range: number, speed: number, phase?: number }
+    this.time = motion?.phase || 0;
+  }
+
+  update(dt) {
+    if (!this.motion) return;
+    this.time += dt * this.motion.speed;
+    const offset = Math.sin(this.time) * this.motion.range;
+    if (this.motion.axis === "x") {
+      this.x = this.baseX + offset;
+    } else {
+      this.y = this.baseY + offset;
+    }
   }
 
   collidesWith(cx, cy, halfW, halfH) {
@@ -112,5 +127,39 @@ export class Obstacle {
     ctx.lineWidth = 2;
     ctx.strokeRect(this.x, this.y, this.w, this.h);
     ctx.restore();
+  }
+}
+
+export class MovingPlatform {
+  constructor(x, y, w, h, motion = null) {
+    this.baseX = x;
+    this.baseY = y;
+    this.x = x;
+    this.y = y;
+    this.w = w;
+    this.h = h;
+    this.dx = 0;
+    this.dy = 0;
+    this.motion = motion;
+    this.time = motion?.phase || 0;
+  }
+
+  update(dt) {
+    if (!this.motion) {
+      this.dx = 0;
+      this.dy = 0;
+      return;
+    }
+    const prevX = this.x;
+    const prevY = this.y;
+    this.time += dt * this.motion.speed;
+    const offset = Math.sin(this.time) * this.motion.range;
+    if (this.motion.axis === "x") {
+      this.x = this.baseX + offset;
+    } else {
+      this.y = this.baseY + offset;
+    }
+    this.dx = this.x - prevX;
+    this.dy = this.y - prevY;
   }
 }
