@@ -18,6 +18,8 @@ export class Game {
     this.score = 0;
     this.bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
     this.elapsed = 0;
+    this.timeLeft = 45;
+    this.lastHudTime = -1;
 
     this.arena = { x: 0, y: 0, w: this.worldWidth, h: this.worldHeight };
     this.minArenaSize = 90;
@@ -65,8 +67,11 @@ export class Game {
     this.targets = [];
     this.particles = [];
     this.elapsed = 0;
+    this.timeLeft = 45;
+    this.lastHudTime = -1;
 
     if (this.level === 1) {
+      this.timeLeft = 45;
       this.shrinkRate = 10;
       this.spawnPoint = { x: 190, y: 470 };
       this.platforms = [{ x: 120, y: 500, w: 660, h: 24 }];
@@ -82,6 +87,7 @@ export class Game {
       this.spawnHazard();
     } else {
       // Level 2: Increased difficulty, tight passages, & 2 simultaneous targets
+      this.timeLeft = 60;
       this.shrinkRate = 16;
       this.spawnPoint = { x: 150, y: 470 };
       this.platforms = [
@@ -124,7 +130,7 @@ export class Game {
     this.lastHudArena = -1;
   }
 
-  gameOver() {
+  gameOver(title = "ARENA COLLAPSED", subtitle = "You were caught in the shrink. Ready for another run?") {
     this.state = "gameover";
     if (this.score > this.bestScore) {
       this.bestScore = this.score;
@@ -135,8 +141,8 @@ export class Game {
 
     this.ui.hud.classList.add("hidden");
     this.ui.overlay.classList.remove("hidden");
-    this.ui.overlayTitle.textContent = "ARENA COLLAPSED";
-    this.ui.overlaySubtitle.textContent = "You were caught in the shrink. Ready for another run?";
+    this.ui.overlayTitle.textContent = title;
+    this.ui.overlaySubtitle.textContent = subtitle;
     this.ui.finalStats.classList.remove("hidden");
     this.ui.finalScore.textContent = this.score;
     this.ui.finalBest.textContent = this.bestScore;
@@ -234,6 +240,11 @@ export class Game {
     if (this.state !== "playing") return;
 
     this.elapsed += dt;
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (this.timeLeft <= 0) {
+      this.gameOver("TIME'S UP", "You ran out of time! Ready to try again?");
+      return;
+    }
 
     // Shrink arena
     const currentShrink = (this.shrinkRate + Math.min(16, this.elapsed * 0.35)) * dt;
@@ -349,6 +360,12 @@ export class Game {
     if (totalScore !== this.lastHudScore) {
       this.lastHudScore = totalScore;
       this.ui.scoreValue.textContent = totalScore;
+    }
+    const displayTime = Math.ceil(this.timeLeft);
+    if (displayTime !== this.lastHudTime) {
+      this.lastHudTime = displayTime;
+      this.ui.timeValue.textContent = `${displayTime}s`;
+      this.ui.timeValue.style.color = displayTime <= 10 ? "#ff3366" : "";
     }
     if (arenaPct !== this.lastHudArena) {
       this.lastHudArena = arenaPct;

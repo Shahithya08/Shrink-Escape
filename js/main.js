@@ -6,6 +6,7 @@ const canvas = document.getElementById("game-canvas");
 const ui = {
   hud: document.getElementById("hud"),
   scoreValue: document.getElementById("score-value"),
+  timeValue: document.getElementById("time-value"),
   arenaValue: document.getElementById("arena-value"),
   bestValue: document.getElementById("best-value"),
   overlay: document.getElementById("overlay"),
