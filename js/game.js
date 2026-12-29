@@ -34,6 +34,8 @@ export class Game {
       new Obstacle(540, 435, 22, 65, "full_barrier"),
     ];
 
+    this.exitGate = { x: 700, y: 432, w: 36, h: 68 };
+
     this.player = null;
     this.orbs = [];
     this.hazards = [];
@@ -90,6 +92,29 @@ export class Game {
     this.ui.overlay.classList.remove("hidden");
     this.ui.overlayTitle.textContent = "ARENA COLLAPSED";
     this.ui.overlaySubtitle.textContent = "You were caught in the shrink. Ready for another run?";
+    this.ui.finalStats.classList.remove("hidden");
+    this.ui.finalScore.textContent = this.score;
+    this.ui.finalBest.textContent = this.bestScore;
+    this.ui.startBtn.textContent = "PLAY AGAIN";
+  }
+
+  levelComplete() {
+    this.state = "gameover";
+    const timeBonus = Math.max(0, Math.round(100 - this.elapsed * 2));
+    const totalScore = this.score + Math.floor(this.elapsed * 2) + timeBonus;
+    this.score = totalScore;
+
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score;
+      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore));
+    }
+
+    this.spawnBurst(this.exitGate.x + this.exitGate.w * 0.5, this.exitGate.y + this.exitGate.h * 0.5, "#38ff9c", 28);
+
+    this.ui.hud.classList.add("hidden");
+    this.ui.overlay.classList.remove("hidden");
+    this.ui.overlayTitle.textContent = "LEVEL 1 COMPLETE";
+    this.ui.overlaySubtitle.textContent = `Completed in ${this.elapsed.toFixed(1)}s (+${timeBonus} time bonus)`;
     this.ui.finalStats.classList.remove("hidden");
     this.ui.finalScore.textContent = this.score;
     this.ui.finalBest.textContent = this.bestScore;
@@ -176,6 +201,22 @@ export class Game {
       const color = this.player.justTransformed === "tiny" ? "#38ff9c" : "#00f0ff";
       this.spawnBurst(this.player.x, this.player.y, color, 10);
       this.playTransformSound(this.player.justTransformed);
+    }
+
+    // Check Exit Gate collision
+    if (this.exitGate) {
+      const g = this.exitGate;
+      const halfW = this.player.width * 0.5;
+      const halfH = this.player.height * 0.5;
+      if (
+        this.player.x + halfW > g.x &&
+        this.player.x - halfW < g.x + g.w &&
+        this.player.y + halfH > g.y &&
+        this.player.y - halfH < g.y + g.h
+      ) {
+        this.levelComplete();
+        return;
+      }
     }
 
     // Orbs
@@ -353,6 +394,26 @@ export class Game {
     // Obstacles
     for (let i = 0; i < this.obstacles.length; i++) {
       this.obstacles[i].draw(ctx);
+    }
+
+    // Exit Gate
+    if (this.exitGate) {
+      const g = this.exitGate;
+      ctx.save();
+      ctx.shadowColor = "#38ff9c";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "rgba(56, 255, 156, 0.18)";
+      ctx.fillRect(g.x, g.y, g.w, g.h);
+      ctx.strokeStyle = "#38ff9c";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(g.x, g.y, g.w, g.h);
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#38ff9c";
+      ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("EXIT", g.x + g.w * 0.5, g.y - 8);
+      ctx.restore();
     }
 
     // Contextual tutorial hints for Level 1
