@@ -13,9 +13,14 @@ export class Player {
     this.form = "large";
     this.width = this.forms.large.width;
     this.height = this.forms.large.height;
+    this.visualWidth = this.width;
+    this.visualHeight = this.height;
     this.radius = this.forms.large.radius;
     this.speed = this.forms.large.speed;
     this.jumpForce = this.forms.large.jumpForce;
+
+    this.transformFlash = 0;
+    this.justTransformed = null; // 'large' | 'tiny' | null
 
     this.gravity = 1350;
     this.grounded = false;
@@ -32,11 +37,30 @@ export class Player {
     return false;
   }
 
-  toggleForm() {
-    const oldHalfH = this.height * 0.5;
-    this.form = this.form === "large" ? "tiny" : "large";
-    const spec = this.forms[this.form];
+  toggleForm(arena, platforms = []) {
+    const nextForm = this.form === "large" ? "tiny" : "large";
+    const spec = this.forms[nextForm];
 
+    // Prevent unfair collision when growing into a tight space
+    if (nextForm === "large") {
+      const oldHalfH = this.height * 0.5;
+      const newHalfH = spec.height * 0.5;
+      const newY = this.y + oldHalfH - newHalfH;
+      const newTop = newY - newHalfH;
+      if (arena && newTop < arena.y) {
+        return false;
+      }
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        const withinX = this.x + spec.width * 0.4 > p.x && this.x - spec.width * 0.4 < p.x + p.w;
+        if (withinX && newTop < p.y + p.h && newY + newHalfH > p.y + p.h) {
+          return false;
+        }
+      }
+    }
+
+    const oldHalfH = this.height * 0.5;
+    this.form = nextForm;
     this.width = spec.width;
     this.height = spec.height;
     this.radius = spec.radius;
@@ -46,6 +70,9 @@ export class Player {
     // Keep feet anchored at the same Y position
     const newHalfH = this.height * 0.5;
     this.y += oldHalfH - newHalfH;
+    this.transformFlash = 1;
+    this.justTransformed = nextForm;
+    return true;
   }
 
   update(dt, input, arena, platforms = []) {
@@ -57,8 +84,17 @@ export class Player {
     }
 
     // Instant form switch (Shift)
+    this.justTransformed = null;
     if (input.consumeFormSwitch()) {
-      this.toggleForm();
+      this.toggleForm(arena, platforms);
+    }
+
+    // Smooth visual size interpolation
+    const lerp = Math.min(1, dt * 22);
+    this.visualWidth += (this.width - this.visualWidth) * lerp;
+    this.visualHeight += (this.height - this.visualHeight) * lerp;
+    if (this.transformFlash > 0) {
+      this.transformFlash = Math.max(0, this.transformFlash - dt * 4);
     }
 
     // Jump (Space, W, or ArrowUp)
@@ -176,16 +212,23 @@ export class Player {
 
     // Main body
     ctx.beginPath();
-    ctx.roundRect(-this.width * 0.5, -this.height * 0.5, this.width, this.height, 7);
+    ctx.roundRect(-this.visualWidth * 0.5, -this.visualHeight * 0.5, this.visualWidth, this.visualHeight, 7);
     ctx.fillStyle = this.form === "tiny" ? "#38ff9c" : "#00f0ff";
     ctx.fill();
 
+    // Subtle transformation pulse ring
+    if (this.transformFlash > 0) {
+      ctx.strokeStyle = `rgba(255, 255, 255, ${this.transformFlash * 0.7})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
     // Visor / Eyes facing direction
     ctx.shadowBlur = 0;
-    const eyeOffsetX = this.facing * this.width * 0.22;
-    const visorW = this.width * 0.55;
-    const visorH = Math.max(6, this.height * 0.22);
-    const visorY = -this.height * 0.22;
+    const eyeOffsetX = this.facing * this.visualWidth * 0.22;
+    const visorW = this.visualWidth * 0.55;
+    const visorH = Math.max(6, this.visualHeight * 0.22);
+    const visorY = -this.visualHeight * 0.22;
 
     ctx.fillStyle = "#060913";
     ctx.beginPath();

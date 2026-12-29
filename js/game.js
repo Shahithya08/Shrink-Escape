@@ -168,6 +168,12 @@ export class Game {
 
     this.player.update(dt, this.input, this.arena, this.platforms);
 
+    if (this.player.justTransformed) {
+      const color = this.player.justTransformed === "tiny" ? "#38ff9c" : "#00f0ff";
+      this.spawnBurst(this.player.x, this.player.y, color, 10);
+      this.playTransformSound(this.player.justTransformed);
+    }
+
     // Orbs
     for (let i = this.orbs.length - 1; i >= 0; i--) {
       const orb = this.orbs[i];
@@ -222,6 +228,39 @@ export class Game {
     if (arenaPct !== this.lastHudArena) {
       this.lastHudArena = arenaPct;
       this.ui.arenaValue.textContent = `${arenaPct}%`;
+    }
+  }
+
+  playTransformSound(form) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!this.audioCtx) this.audioCtx = new AudioCtx();
+      const ctx = this.audioCtx;
+      if (ctx.state === "suspended") ctx.resume();
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      const now = ctx.currentTime;
+
+      if (form === "tiny") {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.09);
+      } else {
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+      }
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } catch {
+      // Ignore audio errors if blocked by browser policy
     }
   }
 
