@@ -83,7 +83,12 @@ export class Game {
       this.exitLocked = false;
       this.score = 0;
       this.hazardSpawnTimer = 2.5;
-      this.spawnOrb();
+      this.orbs = [
+        new Orb(250, 470),
+        new Orb(360, 480),
+        new Orb(551, 390),
+        new Orb(640, 470),
+      ];
       this.spawnHazard();
     } else {
       // Level 2: Increased difficulty, tight passages, & 2 simultaneous targets
@@ -112,6 +117,14 @@ export class Game {
       this.targets = [
         new TargetPad(230, 330, "large"),
         new TargetPad(670, 290, "tiny"),
+      ];
+      // Collectible energy orbs throughout Level 2
+      this.orbs = [
+        new Orb(295, 480),
+        new Orb(265, 330),
+        new Orb(431, 380),
+        new Orb(540, 290),
+        new Orb(660, 470),
       ];
       this.spawnHazard();
       this.spawnHazard();
@@ -323,11 +336,7 @@ export class Game {
         this.score += 10;
         this.expandArena(34);
         this.spawnBurst(orb.x, orb.y, "#38ff9c", 14);
-        if (this.level === 1) {
-          this.spawnOrb();
-        } else if (this.orbs.length === 0) {
-          this.exitLocked = false;
-        }
+        this.playCollectSound();
       }
     }
 
@@ -410,6 +419,33 @@ export class Game {
         osc.frequency.setValueAtTime(260, now);
         osc.frequency.exponentialRampToValueAtTime(520, now + 0.09);
       }
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } catch {
+      // Ignore audio errors if blocked by browser policy
+    }
+  }
+
+  playCollectSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!this.audioCtx) this.audioCtx = new AudioCtx();
+      const ctx = this.audioCtx;
+      if (ctx.state === "suspended") ctx.resume();
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      const now = ctx.currentTime;
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(990, now + 0.08);
 
       gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
