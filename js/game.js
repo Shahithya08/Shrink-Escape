@@ -166,7 +166,7 @@ export class Game {
       return;
     }
 
-    this.player.update(dt, this.input, this.arena);
+    this.player.update(dt, this.input, this.arena, this.platforms);
 
     // Orbs
     for (let i = this.orbs.length - 1; i >= 0; i--) {
