@@ -355,6 +355,11 @@ export class Game {
       this.obstacles[i].draw(ctx);
     }
 
+    // Contextual tutorial hints for Level 1
+    if (this.state === "playing") {
+      this.drawTutorialHints(ctx);
+    }
+
     // Orbs & Hazards
     for (let i = 0; i < this.orbs.length; i++) {
       this.orbs[i].draw(ctx);
@@ -379,6 +384,52 @@ export class Game {
     }
     ctx.globalAlpha = 1;
 
+    ctx.restore();
+  }
+
+  drawTutorialHints(ctx) {
+    const px = this.player.x;
+    let hintText = null;
+    let hintX = 0;
+    let hintY = 0;
+    let accent = "#38ff9c";
+
+    if (px < 430 && this.player.form === "large") {
+      hintText = "Press SHIFT to Shrink";
+      hintX = 360;
+      hintY = 395;
+      accent = "#38ff9c";
+    } else if (px >= 420 && px < 570) {
+      hintText =
+        this.player.form === "tiny"
+          ? "Press SHIFT to Grow"
+          : "Press SPACE to Jump";
+      hintX = 550;
+      hintY = 405;
+      accent = "#00f0ff";
+    }
+
+    if (!hintText) return;
+
+    ctx.save();
+    ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+    const textW = ctx.measureText(hintText).width;
+    const padX = 12;
+    const boxW = textW + padX * 2;
+    const boxH = 26;
+
+    ctx.fillStyle = "rgba(12, 17, 30, 0.85)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(hintX - boxW * 0.5, hintY - boxH * 0.5, boxW, boxH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f0f6ff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(hintText, hintX, hintY + 0.5);
     ctx.restore();
   }
 }
