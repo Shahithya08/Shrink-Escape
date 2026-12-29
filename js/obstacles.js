@@ -163,3 +163,53 @@ export class MovingPlatform {
     this.dy = this.y - prevY;
   }
 }
+
+export class TargetPad {
+  constructor(x, y, requiredForm = "tiny") {
+    this.x = x;
+    this.y = y;
+    this.radius = 16;
+    this.requiredForm = requiredForm; // 'tiny' | 'large'
+    this.activated = false;
+    this.pulse = 0;
+  }
+
+  update(dt) {
+    this.pulse += dt * 4;
+  }
+
+  tryActivate(player) {
+    if (this.activated) return false;
+    if (player.form !== this.requiredForm) return false;
+    const dist = Math.hypot(player.x - this.x, player.y - this.y);
+    if (dist < player.radius + this.radius) {
+      this.activated = true;
+      return true;
+    }
+    return false;
+  }
+
+  draw(ctx) {
+    const color = this.requiredForm === "tiny" ? "#38ff9c" : "#00f0ff";
+    const r = this.radius + (this.activated ? 2 : Math.sin(this.pulse) * 1.5);
+
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = this.activated ? 18 : 8;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = this.activated ? color : "rgba(12, 17, 30, 0.85)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = this.activated ? "#05070c" : color;
+    ctx.font = "700 9px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(this.requiredForm.toUpperCase(), this.x, this.y);
+    ctx.restore();
+  }
+}

@@ -1,5 +1,5 @@
 import { Player } from "./player.js";
-import { Orb, Hazard, Obstacle, MovingPlatform } from "./obstacles.js";
+import { Orb, Hazard, Obstacle, MovingPlatform, TargetPad } from "./obstacles.js";
 
 const BEST_SCORE_KEY = "shrink_escape_best_score";
 
@@ -41,6 +41,7 @@ export class Game {
     this.player = null;
     this.orbs = [];
     this.hazards = [];
+    this.targets = [];
     this.particles = [];
 
     this.hazardSpawnTimer = 0;
@@ -61,6 +62,7 @@ export class Game {
     this.initialArea = this.arena.w * this.arena.h;
     this.orbs = [];
     this.hazards = [];
+    this.targets = [];
     this.particles = [];
     this.elapsed = 0;
 
@@ -100,8 +102,11 @@ export class Game {
       this.exitLocked = true;
       this.hazardSpawnTimer = 2.0;
 
-      // Two simultaneous target orbs
-      this.orbs.push(new Orb(230, 330), new Orb(670, 290));
+      // Two simultaneous size-gated targets (one requires Tiny, one requires Large)
+      this.targets = [
+        new TargetPad(230, 330, "large"),
+        new TargetPad(670, 290, "tiny"),
+      ];
       this.spawnHazard();
       this.spawnHazard();
     }
@@ -257,7 +262,24 @@ export class Game {
       this.playTransformSound(this.player.justTransformed);
     }
 
-    // Check Exit Gate collision (unlocked when all required orbs are collected)
+    // Size-gated targets
+    if (this.targets.length > 0) {
+      let allActivated = true;
+      for (let i = 0; i < this.targets.length; i++) {
+        const t = this.targets[i];
+        t.update(dt);
+        if (t.tryActivate(this.player)) {
+          this.score += 25;
+          this.expandArena(30);
+          const color = t.requiredForm === "tiny" ? "#38ff9c" : "#00f0ff";
+          this.spawnBurst(t.x, t.y, color, 16);
+        }
+        if (!t.activated) allActivated = false;
+      }
+      if (allActivated) {
+        this.exitLocked = false;
+      }
+    }
     if (this.exitGate && !this.exitLocked) {
       const g = this.exitGate;
       const halfW = this.player.width * 0.5;
@@ -480,7 +502,10 @@ export class Game {
       this.drawTutorialHints(ctx);
     }
 
-    // Orbs & Hazards
+    // Targets, Orbs & Hazards
+    for (let i = 0; i < this.targets.length; i++) {
+      this.targets[i].draw(ctx);
+    }
     for (let i = 0; i < this.orbs.length; i++) {
       this.orbs[i].draw(ctx);
     }
