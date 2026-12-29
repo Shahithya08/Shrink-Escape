@@ -5,10 +5,11 @@ const canvas = document.getElementById("game-canvas");
 
 const ui = {
   hud: document.getElementById("hud"),
+  levelValue: document.getElementById("level-value"),
   scoreValue: document.getElementById("score-value"),
   timeValue: document.getElementById("time-value"),
-  arenaValue: document.getElementById("arena-value"),
-  bestValue: document.getElementById("best-value"),
+  sizeValue: document.getElementById("size-value"),
+  progressValue: document.getElementById("progress-value"),
   overlay: document.getElementById("overlay"),
   overlayTitle: document.getElementById("overlay-title"),
   overlaySubtitle: document.getElementById("overlay-subtitle"),

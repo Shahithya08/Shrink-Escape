@@ -125,9 +125,11 @@ export class Game {
     this.state = "playing";
     this.ui.hud.classList.remove("hidden");
     this.ui.overlay.classList.add("hidden");
-    this.ui.bestValue.textContent = this.bestScore;
+    this.ui.levelValue.textContent = this.level;
     this.lastHudScore = -1;
-    this.lastHudArena = -1;
+    this.lastHudTime = -1;
+    this.lastHudSize = "";
+    this.lastHudProgress = "";
   }
 
   gameOver(title = "ARENA COLLAPSED", subtitle = "You were caught in the shrink. Ready for another run?") {
@@ -367,9 +369,24 @@ export class Game {
       this.ui.timeValue.textContent = `${displayTime}s`;
       this.ui.timeValue.style.color = displayTime <= 10 ? "#ff3366" : "";
     }
-    if (arenaPct !== this.lastHudArena) {
-      this.lastHudArena = arenaPct;
-      this.ui.arenaValue.textContent = `${arenaPct}%`;
+    if (this.player.form !== this.lastHudSize) {
+      this.lastHudSize = this.player.form;
+      this.ui.sizeValue.textContent = this.player.form.toUpperCase();
+      this.ui.sizeValue.style.color = this.player.form === "tiny" ? "#38ff9c" : "";
+    }
+
+    let progressText = "0%";
+    if (this.targets.length > 0) {
+      const done = this.targets.filter((t) => t.activated).length;
+      progressText = `${done}/${this.targets.length}`;
+    } else if (this.exitGate) {
+      const totalDist = Math.max(1, this.exitGate.x - this.spawnPoint.x);
+      const pct = Math.max(0, Math.min(100, Math.round(((this.player.x - this.spawnPoint.x) / totalDist) * 100)));
+      progressText = `${pct}%`;
+    }
+    if (progressText !== this.lastHudProgress) {
+      this.lastHudProgress = progressText;
+      this.ui.progressValue.textContent = progressText;
     }
   }
 
