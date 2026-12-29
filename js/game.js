@@ -14,13 +14,15 @@ export class Game {
     this.worldHeight = 600;
 
     this.state = "menu"; // 'menu' | 'playing' | 'gameover'
+    this.level = 1;
     this.score = 0;
     this.bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
     this.elapsed = 0;
 
     this.arena = { x: 0, y: 0, w: this.worldWidth, h: this.worldHeight };
     this.minArenaSize = 90;
-    this.shrinkRate = 10; // Easy difficulty shrink rate
+    this.shrinkRate = 10;
+    this.exitLocked = false;
 
     this.spawnPoint = { x: 190, y: 470 };
     this.platforms = [
@@ -48,7 +50,8 @@ export class Game {
     this.resetWorld();
   }
 
-  resetWorld() {
+  resetWorld(level = this.level) {
+    this.level = level;
     this.arena = {
       x: 20,
       y: 20,
@@ -56,21 +59,58 @@ export class Game {
       h: this.worldHeight - 40,
     };
     this.initialArea = this.arena.w * this.arena.h;
-    this.player = new Player(this.spawnPoint.x, this.spawnPoint.y);
     this.orbs = [];
     this.hazards = [];
     this.particles = [];
-    this.score = 0;
     this.elapsed = 0;
-    this.hazardSpawnTimer = 2.0;
 
-    this.spawnOrb();
-    this.spawnOrb();
-    this.spawnHazard();
+    if (this.level === 1) {
+      this.shrinkRate = 10;
+      this.spawnPoint = { x: 190, y: 470 };
+      this.platforms = [{ x: 120, y: 500, w: 660, h: 24 }];
+      this.obstacles = [
+        new Obstacle(300, 420, 120, 52, "low_ceiling"),
+        new Obstacle(540, 435, 22, 65, "full_barrier"),
+      ];
+      this.exitGate = { x: 700, y: 432, w: 36, h: 68 };
+      this.exitLocked = false;
+      this.score = 0;
+      this.hazardSpawnTimer = 2.5;
+      this.spawnOrb();
+      this.spawnHazard();
+    } else {
+      // Level 2: Increased difficulty, tight passages, & 2 simultaneous targets
+      this.shrinkRate = 16;
+      this.spawnPoint = { x: 150, y: 470 };
+      this.platforms = [
+        { x: 100, y: 500, w: 700, h: 24 },
+        { x: 180, y: 360, w: 200, h: 18 },
+        { x: 500, y: 320, w: 240, h: 18 },
+      ];
+      this.obstacles = [
+        // Tight low passage (26px clearance)
+        new Obstacle(240, 422, 110, 52, "low_ceiling"),
+        // Tall barrier right after
+        new Obstacle(420, 432, 22, 68, "full_barrier"),
+        // Narrow gap on upper right platform (22px gap)
+        new Obstacle(570, 250, 18, 70, "narrow_gap"),
+        new Obstacle(610, 250, 18, 70, "narrow_gap"),
+      ];
+      this.exitGate = { x: 730, y: 432, w: 36, h: 68 };
+      this.exitLocked = true;
+      this.hazardSpawnTimer = 2.0;
+
+      // Two simultaneous target orbs
+      this.orbs.push(new Orb(230, 330), new Orb(670, 290));
+      this.spawnHazard();
+      this.spawnHazard();
+    }
+
+    this.player = new Player(this.spawnPoint.x, this.spawnPoint.y);
   }
 
-  start() {
-    this.resetWorld();
+  start(level = this.level) {
+    this.resetWorld(level);
     this.state = "playing";
     this.ui.hud.classList.remove("hidden");
     this.ui.overlay.classList.add("hidden");
@@ -113,12 +153,19 @@ export class Game {
 
     this.ui.hud.classList.add("hidden");
     this.ui.overlay.classList.remove("hidden");
-    this.ui.overlayTitle.textContent = "LEVEL 1 COMPLETE";
+    this.ui.overlayTitle.textContent = `LEVEL ${this.level} COMPLETE`;
     this.ui.overlaySubtitle.textContent = `Completed in ${this.elapsed.toFixed(1)}s (+${timeBonus} time bonus)`;
     this.ui.finalStats.classList.remove("hidden");
     this.ui.finalScore.textContent = this.score;
     this.ui.finalBest.textContent = this.bestScore;
-    this.ui.startBtn.textContent = "PLAY AGAIN";
+
+    if (this.level === 1) {
+      this.level = 2;
+      this.ui.startBtn.textContent = "NEXT LEVEL";
+    } else {
+      this.level = 1;
+      this.ui.startBtn.textContent = "PLAY AGAIN";
+    }
   }
 
   spawnOrb() {
@@ -203,8 +250,8 @@ export class Game {
       this.playTransformSound(this.player.justTransformed);
     }
 
-    // Check Exit Gate collision
-    if (this.exitGate) {
+    // Check Exit Gate collision (unlocked when all required orbs are collected)
+    if (this.exitGate && !this.exitLocked) {
       const g = this.exitGate;
       const halfW = this.player.width * 0.5;
       const halfH = this.player.height * 0.5;
@@ -234,7 +281,11 @@ export class Game {
         this.score += 10;
         this.expandArena(34);
         this.spawnBurst(orb.x, orb.y, "#38ff9c", 14);
-        this.spawnOrb();
+        if (this.level === 1) {
+          this.spawnOrb();
+        } else if (this.orbs.length === 0) {
+          this.exitLocked = false;
+        }
       }
     }
 
@@ -399,25 +450,26 @@ export class Game {
     // Exit Gate
     if (this.exitGate) {
       const g = this.exitGate;
+      const gateColor = this.exitLocked ? "#64748b" : "#38ff9c";
       ctx.save();
-      ctx.shadowColor = "#38ff9c";
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = "rgba(56, 255, 156, 0.18)";
+      ctx.shadowColor = gateColor;
+      ctx.shadowBlur = this.exitLocked ? 6 : 18;
+      ctx.fillStyle = this.exitLocked ? "rgba(100, 116, 139, 0.15)" : "rgba(56, 255, 156, 0.18)";
       ctx.fillRect(g.x, g.y, g.w, g.h);
-      ctx.strokeStyle = "#38ff9c";
+      ctx.strokeStyle = gateColor;
       ctx.lineWidth = 2.5;
       ctx.strokeRect(g.x, g.y, g.w, g.h);
 
       ctx.shadowBlur = 0;
-      ctx.fillStyle = "#38ff9c";
+      ctx.fillStyle = gateColor;
       ctx.font = "700 11px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("EXIT", g.x + g.w * 0.5, g.y - 8);
+      ctx.fillText(this.exitLocked ? "LOCKED" : "EXIT", g.x + g.w * 0.5, g.y - 8);
       ctx.restore();
     }
 
     // Contextual tutorial hints for Level 1
-    if (this.state === "playing") {
+    if (this.state === "playing" && this.level === 1) {
       this.drawTutorialHints(ctx);
     }
 
