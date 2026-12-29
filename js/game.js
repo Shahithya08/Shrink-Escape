@@ -20,24 +20,18 @@ export class Game {
 
     this.arena = { x: 0, y: 0, w: this.worldWidth, h: this.worldHeight };
     this.minArenaSize = 90;
-    this.shrinkRate = 18; // pixels per second on each side total
+    this.shrinkRate = 10; // Easy difficulty shrink rate
 
-    this.spawnPoint = { x: 450, y: 470 };
+    this.spawnPoint = { x: 190, y: 470 };
     this.platforms = [
-      { x: 140, y: 500, w: 620, h: 24 }, // Main ground platform
-      { x: 160, y: 360, w: 180, h: 18 }, // Left mid platform
-      { x: 560, y: 360, w: 180, h: 18 }, // Right mid platform
-      { x: 340, y: 230, w: 220, h: 18 }, // Upper center platform
+      { x: 120, y: 500, w: 660, h: 24 }, // Main ground platform
     ];
 
     this.obstacles = [
-      // Low ceiling above main ground (28px clearance: Tiny fits, Large blocked)
-      new Obstacle(230, 420, 110, 52, "low_ceiling"),
-      // Narrow gap pillars on right side of main ground (22px gap: Tiny fits, Large blocked)
-      new Obstacle(580, 430, 18, 70, "narrow_gap"),
-      new Obstacle(620, 430, 18, 70, "narrow_gap"),
-      // Full barrier on upper center platform
-      new Obstacle(440, 180, 20, 50, "full_barrier"),
+      // Challenge 1: Low passage (28px clearance -> requires Tiny form)
+      new Obstacle(300, 420, 120, 52, "low_ceiling"),
+      // Challenge 2: Tall barrier (65px tall -> requires Large form's higher jump)
+      new Obstacle(540, 435, 22, 65, "full_barrier"),
     ];
 
     this.player = null;
