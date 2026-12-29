@@ -120,6 +120,24 @@ export class Obstacle {
 
   draw(ctx) {
     ctx.save();
+    if (this.motion) {
+      ctx.strokeStyle = "rgba(255, 107, 53, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      const cx = this.baseX + this.w * 0.5;
+      const cy = this.baseY + this.h * 0.5;
+      if (this.motion.axis === "x") {
+        ctx.moveTo(cx - this.motion.range, cy);
+        ctx.lineTo(cx + this.motion.range, cy);
+      } else {
+        ctx.moveTo(cx, cy - this.motion.range);
+        ctx.lineTo(cx, cy + this.motion.range);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     ctx.fillStyle = this.type === "low_ceiling" ? "#262042" : "#2d1b2e";
     ctx.fillRect(this.x, this.y, this.w, this.h);
 

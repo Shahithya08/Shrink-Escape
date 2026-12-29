@@ -497,9 +497,17 @@ export class Game {
       ctx.restore();
     }
 
-    // Contextual tutorial hints for Level 1
+    // Contextual tutorial hints for Level 1, or target counter for Level 2
     if (this.state === "playing" && this.level === 1) {
       this.drawTutorialHints(ctx);
+    } else if (this.state === "playing" && this.targets.length > 0) {
+      const done = this.targets.filter((t) => t.activated).length;
+      ctx.save();
+      ctx.font = "700 12px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = done === this.targets.length ? "#38ff9c" : "#8b9bb4";
+      ctx.textAlign = "left";
+      ctx.fillText(`TARGETS: ${done}/${this.targets.length}`, this.arena.x + 14, this.arena.y + 22);
+      ctx.restore();
     }
 
     // Targets, Orbs & Hazards
