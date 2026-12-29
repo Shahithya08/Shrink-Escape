@@ -11,12 +11,16 @@ const ui = {
   sizeValue: document.getElementById("size-value"),
   progressValue: document.getElementById("progress-value"),
   overlay: document.getElementById("overlay"),
+  overlayBadge: document.querySelector(".badge"),
   overlayTitle: document.getElementById("overlay-title"),
   overlaySubtitle: document.getElementById("overlay-subtitle"),
   finalStats: document.getElementById("final-stats"),
   finalScore: document.getElementById("final-score"),
   finalBest: document.getElementById("final-best"),
   startBtn: document.getElementById("start-btn"),
+  restartBtn: document.getElementById("restart-btn"),
+  menuBtn: document.getElementById("menu-btn"),
+  instructionsBtn: document.getElementById("instructions-btn"),
 };
 
 const input = new InputHandler(canvas);
@@ -59,6 +63,14 @@ backBtn.addEventListener("click", () => {
 
 ui.startBtn.addEventListener("click", () => {
   game.start();
+});
+
+ui.restartBtn.addEventListener("click", () => {
+  game.restartCurrentLevel();
+});
+
+ui.menuBtn.addEventListener("click", () => {
+  game.showMainMenu();
 });
 
 let lastTime = performance.now();

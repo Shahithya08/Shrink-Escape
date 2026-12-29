@@ -145,7 +145,28 @@ export class Game {
     this.lastHudProgress = "";
   }
 
+  restartCurrentLevel() {
+    this.start(this.currentRunLevel || this.level);
+  }
+
+  showMainMenu() {
+    this.state = "menu";
+    this.level = 1;
+    this.ui.hud.classList.add("hidden");
+    this.ui.overlay.classList.remove("hidden");
+    this.ui.overlayBadge.textContent = "ARCADE SURVIVAL";
+    this.ui.overlayTitle.textContent = "SHRINK ESCAPE";
+    this.ui.overlaySubtitle.textContent = "Outlast the collapsing arena. Collect orbs to push back the walls.";
+    this.ui.finalStats.classList.add("hidden");
+    this.ui.startBtn.textContent = "PLAY";
+    this.ui.startBtn.classList.remove("hidden");
+    this.ui.restartBtn.classList.add("hidden");
+    this.ui.menuBtn.classList.add("hidden");
+    this.ui.instructionsBtn.classList.remove("hidden");
+  }
+
   gameOver(title = "ARENA COLLAPSED", subtitle = "You were caught in the shrink. Ready for another run?") {
+    this.currentRunLevel = this.level;
     this.state = "gameover";
     if (this.score > this.bestScore) {
       this.bestScore = this.score;
@@ -156,15 +177,21 @@ export class Game {
 
     this.ui.hud.classList.add("hidden");
     this.ui.overlay.classList.remove("hidden");
+    this.ui.overlayBadge.textContent = "DEFEAT";
     this.ui.overlayTitle.textContent = title;
     this.ui.overlaySubtitle.textContent = subtitle;
     this.ui.finalStats.classList.remove("hidden");
     this.ui.finalScore.textContent = this.score;
     this.ui.finalBest.textContent = this.bestScore;
-    this.ui.startBtn.textContent = "PLAY AGAIN";
+
+    this.ui.startBtn.classList.add("hidden");
+    this.ui.restartBtn.classList.remove("hidden");
+    this.ui.menuBtn.classList.remove("hidden");
+    this.ui.instructionsBtn.classList.add("hidden");
   }
 
   levelComplete() {
+    this.currentRunLevel = this.level;
     this.state = "gameover";
     const timeBonus = Math.max(0, Math.round(100 - this.elapsed * 2));
     const totalScore = this.score + Math.floor(this.elapsed * 2) + timeBonus;
@@ -179,18 +206,24 @@ export class Game {
 
     this.ui.hud.classList.add("hidden");
     this.ui.overlay.classList.remove("hidden");
+    this.ui.overlayBadge.textContent = "VICTORY";
     this.ui.overlayTitle.textContent = `LEVEL ${this.level} COMPLETE`;
     this.ui.overlaySubtitle.textContent = `Completed in ${this.elapsed.toFixed(1)}s (+${timeBonus} time bonus)`;
     this.ui.finalStats.classList.remove("hidden");
     this.ui.finalScore.textContent = this.score;
     this.ui.finalBest.textContent = this.bestScore;
 
+    this.ui.instructionsBtn.classList.add("hidden");
+    this.ui.restartBtn.classList.remove("hidden");
+    this.ui.menuBtn.classList.remove("hidden");
+
     if (this.level === 1) {
       this.level = 2;
       this.ui.startBtn.textContent = "NEXT LEVEL";
+      this.ui.startBtn.classList.remove("hidden");
     } else {
       this.level = 1;
-      this.ui.startBtn.textContent = "PLAY AGAIN";
+      this.ui.startBtn.classList.add("hidden");
     }
   }
 
