@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shrink Escape</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" aria-label="Shrink Escape Game Canvas"></canvas>
+
+    <!-- HUD Overlay -->
+    <div id="hud" class="hidden">
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="score-value" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">ARENA</span>
+        <span id="arena-value" class="hud-value">100%</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">BEST</span>
+        <span id="best-value" class="hud-value">0</span>
+      </div>
+    </div>
+
+    <!-- Start / Game Over Overlay -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <div id="menu-view">
+          <div class="badge">ARCADE SURVIVAL</div>
+          <h1 id="overlay-title">SHRINK ESCAPE</h1>
+          <p id="overlay-subtitle">Outlast the collapsing arena. Collect orbs to push back the walls.</p>
+
+          <div id="final-stats" class="stats-grid hidden">
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <span id="final-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">BEST</span>
+              <span id="final-best" class="stat-value">0</span>
+            </div>
+          </div>
+
+          <div class="action-group">
+            <button id="start-btn" class="btn-primary" type="button">PLAY</button>
+            <button id="instructions-btn" class="btn-secondary" type="button">INSTRUCTIONS</button>
+          </div>
+        </div>
+
+        <div id="instructions-view" class="hidden">
+          <h2 class="instructions-title">HOW TO PLAY</h2>
+          <ul class="instructions-list">
+            <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> or Drag to move</li>
+            <li><kbd>Space</kbd> / <kbd>Shift</kbd> to Shrink Dash through hazards</li>
+            <li>Collect <span class="text-orb">green orbs</span> to expand the walls and score</li>
+            <li>Avoid <span class="text-hazard">red spikes</span> and don't let the arena collapse</li>
+          </ul>
+          <button id="back-btn" class="btn-secondary" type="button">BACK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

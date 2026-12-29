@@ -1,0 +1,306 @@
+import { Player } from "./player.js";
+import { Orb, Hazard } from "./obstacles.js";
+
+const BEST_SCORE_KEY = "shrink_escape_best_score";
+
+export class Game {
+  constructor(canvas, input, ui) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d", { alpha: false });
+    this.input = input;
+    this.ui = ui;
+
+    this.worldWidth = 900;
+    this.worldHeight = 600;
+
+    this.state = "menu"; // 'menu' | 'playing' | 'gameover'
+    this.score = 0;
+    this.bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+    this.elapsed = 0;
+
+    this.arena = { x: 0, y: 0, w: this.worldWidth, h: this.worldHeight };
+    this.minArenaSize = 90;
+    this.shrinkRate = 18; // pixels per second on each side total
+
+    this.player = null;
+    this.orbs = [];
+    this.hazards = [];
+    this.particles = [];
+
+    this.hazardSpawnTimer = 0;
+    this.lastHudScore = -1;
+    this.lastHudArena = -1;
+
+    this.resetWorld();
+  }
+
+  resetWorld() {
+    this.arena = {
+      x: 20,
+      y: 20,
+      w: this.worldWidth - 40,
+      h: this.worldHeight - 40,
+    };
+    this.initialArea = this.arena.w * this.arena.h;
+    this.player = new Player(this.worldWidth / 2, this.worldHeight / 2);
+    this.orbs = [];
+    this.hazards = [];
+    this.particles = [];
+    this.score = 0;
+    this.elapsed = 0;
+    this.hazardSpawnTimer = 2.0;
+
+    this.spawnOrb();
+    this.spawnOrb();
+    this.spawnHazard();
+  }
+
+  start() {
+    this.resetWorld();
+    this.state = "playing";
+    this.ui.hud.classList.remove("hidden");
+    this.ui.overlay.classList.add("hidden");
+    this.ui.bestValue.textContent = this.bestScore;
+    this.lastHudScore = -1;
+    this.lastHudArena = -1;
+  }
+
+  gameOver() {
+    this.state = "gameover";
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score;
+      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore));
+    }
+
+    this.spawnBurst(this.player.x, this.player.y, "#ff3366", 24);
+
+    this.ui.hud.classList.add("hidden");
+    this.ui.overlay.classList.remove("hidden");
+    this.ui.overlayTitle.textContent = "ARENA COLLAPSED";
+    this.ui.overlaySubtitle.textContent = "You were caught in the shrink. Ready for another run?";
+    this.ui.finalStats.classList.remove("hidden");
+    this.ui.finalScore.textContent = this.score;
+    this.ui.finalBest.textContent = this.bestScore;
+    this.ui.startBtn.textContent = "PLAY AGAIN";
+  }
+
+  spawnOrb() {
+    const pad = 28;
+    if (this.arena.w <= pad * 2 || this.arena.h <= pad * 2) return;
+    const x = this.arena.x + pad + Math.random() * (this.arena.w - pad * 2);
+    const y = this.arena.y + pad + Math.random() * (this.arena.h - pad * 2);
+    this.orbs.push(new Orb(x, y));
+  }
+
+  spawnHazard() {
+    if (this.hazards.length >= 10) return;
+    const pad = 30;
+    if (this.arena.w <= pad * 2 || this.arena.h <= pad * 2) return;
+
+    let x, y;
+    // Spawn away from player
+    for (let attempt = 0; attempt < 10; attempt++) {
+      x = this.arena.x + pad + Math.random() * (this.arena.w - pad * 2);
+      y = this.arena.y + pad + Math.random() * (this.arena.h - pad * 2);
+      if (Math.hypot(x - this.player.x, y - this.player.y) > 130) break;
+    }
+
+    const speed = 110 + Math.min(140, this.elapsed * 3.5);
+    const angle = Math.random() * Math.PI * 2;
+    this.hazards.push(new Hazard(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed));
+  }
+
+  spawnBurst(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      if (this.particles.length > 150) this.particles.shift();
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 60 + Math.random() * 180;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color,
+        size: 2 + Math.random() * 3,
+      });
+    }
+  }
+
+  update(dt) {
+    // Update particles even on gameover for visual polish
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+      }
+    }
+
+    if (this.state !== "playing") return;
+
+    this.elapsed += dt;
+
+    // Shrink arena
+    const currentShrink = (this.shrinkRate + Math.min(16, this.elapsed * 0.35)) * dt;
+    this.arena.x += currentShrink * 0.5;
+    this.arena.y += currentShrink * 0.5 * (this.worldHeight / this.worldWidth);
+    this.arena.w -= currentShrink;
+    this.arena.h -= currentShrink * (this.worldHeight / this.worldWidth);
+
+    if (this.arena.w <= this.minArenaSize || this.arena.h <= this.minArenaSize) {
+      this.gameOver();
+      return;
+    }
+
+    this.player.update(dt, this.input, this.arena);
+
+    // Orbs
+    for (let i = this.orbs.length - 1; i >= 0; i--) {
+      const orb = this.orbs[i];
+      orb.update(dt);
+
+      // Keep orb inside arena
+      orb.x = Math.max(this.arena.x + 16, Math.min(this.arena.x + this.arena.w - 16, orb.x));
+      orb.y = Math.max(this.arena.y + 16, Math.min(this.arena.y + this.arena.h - 16, orb.y));
+
+      const dist = Math.hypot(this.player.x - orb.x, this.player.y - orb.y);
+      if (dist < this.player.radius + orb.radius) {
+        this.orbs.splice(i, 1);
+        this.score += 10;
+        this.expandArena(34);
+        this.spawnBurst(orb.x, orb.y, "#38ff9c", 14);
+        this.spawnOrb();
+      }
+    }
+
+    // Hazards
+    this.hazardSpawnTimer -= dt;
+    if (this.hazardSpawnTimer <= 0) {
+      this.spawnHazard();
+      this.hazardSpawnTimer = Math.max(2.5, 6 - this.elapsed * 0.05);
+    }
+
+    for (let i = 0; i < this.hazards.length; i++) {
+      const h = this.hazards[i];
+      h.update(dt, this.arena);
+
+      if (!this.player.isDashing) {
+        const dist = Math.hypot(this.player.x - h.x, this.player.y - h.y);
+        if (dist < this.player.radius + h.radius - 3) {
+          this.gameOver();
+          return;
+        }
+      }
+    }
+
+    // Passive survival score
+    const survivalScore = Math.floor(this.elapsed * 2);
+    const totalScore = this.score + survivalScore;
+    const arenaPct = Math.max(
+      0,
+      Math.min(100, Math.round(((this.arena.w * this.arena.h) / this.initialArea) * 100))
+    );
+
+    if (totalScore !== this.lastHudScore) {
+      this.lastHudScore = totalScore;
+      this.ui.scoreValue.textContent = totalScore;
+    }
+    if (arenaPct !== this.lastHudArena) {
+      this.lastHudArena = arenaPct;
+      this.ui.arenaValue.textContent = `${arenaPct}%`;
+    }
+  }
+
+  expandArena(amount) {
+    const aspect = this.worldHeight / this.worldWidth;
+    const maxW = this.worldWidth - 40;
+    const maxH = this.worldHeight - 40;
+
+    const newW = Math.min(maxW, this.arena.w + amount);
+    const newH = Math.min(maxH, this.arena.h + amount * aspect);
+
+    const dw = newW - this.arena.w;
+    const dh = newH - this.arena.h;
+
+    this.arena.x = Math.max(20, Math.min(this.worldWidth - 20 - newW, this.arena.x - dw * 0.5));
+    this.arena.y = Math.max(20, Math.min(this.worldHeight - 20 - newH, this.arena.y - dh * 0.5));
+    this.arena.w = newW;
+    this.arena.h = newH;
+  }
+
+  render(viewWidth, viewHeight) {
+    const ctx = this.ctx;
+
+    // Clear full viewport
+    ctx.fillStyle = "#05070c";
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+    // Compute uniform scale to fit 900x600 world
+    const scale = Math.min(viewWidth / this.worldWidth, viewHeight / this.worldHeight);
+    const offsetX = (viewWidth - this.worldWidth * scale) * 0.5;
+    const offsetY = (viewHeight - this.worldHeight * scale) * 0.5;
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+
+    // Subtle background grid inside arena
+    ctx.fillStyle = "#0b101d";
+    ctx.fillRect(this.arena.x, this.arena.y, this.arena.w, this.arena.h);
+
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.05)";
+    ctx.lineWidth = 1;
+    const gridSize = 40;
+    ctx.beginPath();
+    for (let gx = Math.ceil(this.arena.x / gridSize) * gridSize; gx < this.arena.x + this.arena.w; gx += gridSize) {
+      ctx.moveTo(gx, this.arena.y);
+      ctx.lineTo(gx, this.arena.y + this.arena.h);
+    }
+    for (let gy = Math.ceil(this.arena.y / gridSize) * gridSize; gy < this.arena.y + this.arena.h; gy += gridSize) {
+      ctx.moveTo(this.arena.x, gy);
+      ctx.lineTo(this.arena.x + this.arena.w, gy);
+    }
+    ctx.stroke();
+
+    // Shrinking arena border
+    ctx.save();
+    ctx.strokeStyle = "#00f0ff";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#00f0ff";
+    ctx.shadowBlur = 12;
+    ctx.strokeRect(this.arena.x, this.arena.y, this.arena.w, this.arena.h);
+    ctx.restore();
+
+    // Orbs & Hazards
+    for (let i = 0; i < this.orbs.length; i++) {
+      this.orbs[i].draw(ctx);
+    }
+    for (let i = 0; i < this.hazards.length; i++) {
+      this.hazards[i].draw(ctx);
+    }
+
+    // Player
+    if (this.state !== "gameover") {
+      this.player.draw(ctx);
+    }
+
+    // Particles
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+}

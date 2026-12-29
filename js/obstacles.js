@@ -1,0 +1,86 @@
+export class Orb {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.radius = 9;
+    this.pulse = Math.random() * Math.PI * 2;
+  }
+
+  update(dt) {
+    this.pulse += dt * 5;
+  }
+
+  draw(ctx) {
+    const r = this.radius + Math.sin(this.pulse) * 1.8;
+    ctx.save();
+    ctx.shadowColor = "#38ff9c";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#38ff9c";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, r * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+export class Hazard {
+  constructor(x, y, vx, vy, radius = 12) {
+    this.x = x;
+    this.y = y;
+    this.vx = vx;
+    this.vy = vy;
+    this.radius = radius;
+    this.angle = Math.random() * Math.PI * 2;
+  }
+
+  update(dt, arena) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.angle += dt * 4;
+
+    if (this.x - this.radius < arena.x) {
+      this.x = arena.x + this.radius;
+      this.vx = Math.abs(this.vx);
+    } else if (this.x + this.radius > arena.x + arena.w) {
+      this.x = arena.x + arena.w - this.radius;
+      this.vx = -Math.abs(this.vx);
+    }
+
+    if (this.y - this.radius < arena.y) {
+      this.y = arena.y + this.radius;
+      this.vy = Math.abs(this.vy);
+    } else if (this.y + this.radius > arena.y + arena.h) {
+      this.y = arena.y + arena.h - this.radius;
+      this.vy = -Math.abs(this.vy);
+    }
+  }
+
+  draw(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.shadowColor = "#ff3366";
+    ctx.shadowBlur = 14;
+
+    // 4-point diamond/spike hazard
+    ctx.beginPath();
+    const spikes = 4;
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? this.radius : this.radius * 0.48;
+      const a = (i * Math.PI) / spikes;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#ff3366";
+    ctx.fill();
+    ctx.restore();
+  }
+}
