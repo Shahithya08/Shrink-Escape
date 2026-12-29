@@ -2,7 +2,7 @@ export class InputHandler {
   constructor(canvas) {
     this.canvas = canvas;
     this.keys = new Set();
-    this.dashPressed = false;
+    this.formSwitchPressed = false;
     this.pointerActive = false;
     this.pointerOrigin = { x: 0, y: 0 };
     this.pointerCurrent = { x: 0, y: 0 };
@@ -12,9 +12,9 @@ export class InputHandler {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
         e.preventDefault();
       }
-      if (code === "Space" || code === "ShiftLeft" || code === "ShiftRight") {
+      if (code === "ShiftLeft" || code === "ShiftRight") {
         if (!this.keys.has(code)) {
-          this.dashPressed = true;
+          this.formSwitchPressed = true;
         }
       }
       this.keys.add(code);
@@ -77,9 +77,9 @@ export class InputHandler {
     return { x, y };
   }
 
-  consumeDash() {
-    const pressed = this.dashPressed;
-    this.dashPressed = false;
+  consumeFormSwitch() {
+    const pressed = this.formSwitchPressed;
+    this.formSwitchPressed = false;
     return pressed;
   }
 

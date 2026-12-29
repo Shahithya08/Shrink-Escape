@@ -5,12 +5,18 @@ export class Player {
     this.vx = 0;
     this.vy = 0;
 
-    this.baseRadius = 15;
-    this.shrinkRadius = 9;
-    this.radius = this.baseRadius;
+    this.forms = {
+      large: { width: 28, height: 44, radius: 18, speed: 290, jumpForce: -540 },
+      tiny: { width: 18, height: 22, radius: 10, speed: 340, jumpForce: -480 },
+    };
 
-    this.speed = 310;
-    this.jumpForce = -520;
+    this.form = "large";
+    this.width = this.forms.large.width;
+    this.height = this.forms.large.height;
+    this.radius = this.forms.large.radius;
+    this.speed = this.forms.large.speed;
+    this.jumpForce = this.forms.large.jumpForce;
+
     this.gravity = 1350;
     this.grounded = false;
     this.facing = 1; // 1 = right, -1 = left
@@ -18,19 +24,28 @@ export class Player {
     this.state = "idle"; // 'idle' | 'running' | 'jumping'
     this.animTime = 0;
 
-    this.dashSpeed = 640;
-    this.dashDuration = 0.2;
-    this.dashCooldown = 1.0;
-    this.dashTimer = 0;
-    this.cooldownTimer = 0;
-    this.dashDir = 1;
-
     this.trail = [];
     this.maxTrail = 8;
   }
 
   get isDashing() {
-    return this.dashTimer > 0;
+    return false;
+  }
+
+  toggleForm() {
+    const oldHalfH = this.height * 0.5;
+    this.form = this.form === "large" ? "tiny" : "large";
+    const spec = this.forms[this.form];
+
+    this.width = spec.width;
+    this.height = spec.height;
+    this.radius = spec.radius;
+    this.speed = spec.speed;
+    this.jumpForce = spec.jumpForce;
+
+    // Keep feet anchored at the same Y position
+    const newHalfH = this.height * 0.5;
+    this.y += oldHalfH - newHalfH;
   }
 
   update(dt, input, arena, platforms = []) {
@@ -41,12 +56,14 @@ export class Player {
       this.facing = move.x > 0 ? 1 : -1;
     }
 
-    if (this.cooldownTimer > 0) {
-      this.cooldownTimer = Math.max(0, this.cooldownTimer - dt);
+    // Instant form switch (Shift)
+    if (input.consumeFormSwitch()) {
+      this.toggleForm();
     }
 
-    // Jump when grounded
+    // Jump (Space, W, or ArrowUp)
     const wantsJump =
+      input.keys.has("Space") ||
       input.keys.has("KeyW") ||
       input.keys.has("ArrowUp");
 
@@ -55,30 +72,19 @@ export class Player {
       this.grounded = false;
     }
 
-    // Shrink Dash
-    if (input.consumeDash() && this.cooldownTimer <= 0 && this.dashTimer <= 0) {
-      this.dashTimer = this.dashDuration;
-      this.cooldownTimer = this.dashCooldown;
-      this.dashDir = this.facing;
-    }
+    // Smooth horizontal movement
+    const targetVx = move.x * this.speed;
+    const accel = Math.min(1, dt * 18);
+    this.vx += (targetVx - this.vx) * accel;
+    this.vy += this.gravity * dt;
 
-    if (this.dashTimer > 0) {
-      this.dashTimer = Math.max(0, this.dashTimer - dt);
-      this.vx = this.dashDir * this.dashSpeed;
-      this.vy = 0;
-      this.radius += (this.shrinkRadius - this.radius) * Math.min(1, dt * 22);
-    } else {
-      const targetVx = move.x * this.speed;
-      const accel = Math.min(1, dt * 16);
-      this.vx += (targetVx - this.vx) * accel;
-      this.vy += this.gravity * dt;
-      this.radius += (this.baseRadius - this.radius) * Math.min(1, dt * 14);
-    }
+    const halfW = this.width * 0.5;
+    const halfH = this.height * 0.5;
 
     // Horizontal move + arena clamp
     this.x += this.vx * dt;
-    const minX = arena.x + this.radius;
-    const maxX = arena.x + arena.w - this.radius;
+    const minX = arena.x + halfW;
+    const maxX = arena.x + arena.w - halfW;
     if (this.x < minX) {
       this.x = minX;
       this.vx = 0;
@@ -88,15 +94,15 @@ export class Player {
     }
 
     // Vertical move + platform collision
-    const prevBottom = this.y + this.radius;
+    const prevBottom = this.y + halfH;
     this.y += this.vy * dt;
     this.grounded = false;
 
     for (let i = 0; i < platforms.length; i++) {
       const p = platforms[i];
-      const withinX = this.x + this.radius * 0.7 > p.x && this.x - this.radius * 0.7 < p.x + p.w;
-      if (withinX && this.vy >= 0 && prevBottom <= p.y + 6 && this.y + this.radius >= p.y) {
-        this.y = p.y - this.radius;
+      const withinX = this.x + halfW * 0.8 > p.x && this.x - halfW * 0.8 < p.x + p.w;
+      if (withinX && this.vy >= 0 && prevBottom <= p.y + 8 && this.y + halfH >= p.y) {
+        this.y = p.y - halfH;
         this.vy = 0;
         this.grounded = true;
         break;
@@ -104,8 +110,8 @@ export class Player {
     }
 
     // Arena floor & ceiling clamp
-    const minY = arena.y + this.radius;
-    const maxY = arena.y + arena.h - this.radius;
+    const minY = arena.y + halfH;
+    const maxY = arena.y + arena.h - halfH;
     if (this.y < minY) {
       this.y = minY;
       this.vy = 0;
@@ -125,7 +131,7 @@ export class Player {
     }
 
     // Trail
-    this.trail.push({ x: this.x, y: this.y, r: this.radius });
+    this.trail.push({ x: this.x, y: this.y, w: this.width, h: this.height });
     if (this.trail.length > this.maxTrail) {
       this.trail.shift();
     }
@@ -135,10 +141,10 @@ export class Player {
     // Trail
     for (let i = 0; i < this.trail.length; i++) {
       const t = this.trail[i];
-      const alpha = ((i + 1) / this.trail.length) * (this.isDashing ? 0.4 : 0.14);
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, t.r * 0.8, 0, Math.PI * 2);
+      const alpha = ((i + 1) / this.trail.length) * 0.14;
       ctx.fillStyle = `rgba(0, 240, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.roundRect(t.x - t.w * 0.45, t.y - t.h * 0.45, t.w * 0.9, t.h * 0.9, 6);
       ctx.fill();
     }
 
@@ -157,59 +163,41 @@ export class Player {
       scaleX = 1.06;
       scaleY = 0.94;
     } else if (this.state === "jumping") {
-      scaleX = 0.9;
-      scaleY = 1.12;
+      scaleX = 0.92;
+      scaleY = 1.08;
     }
 
     ctx.translate(0, bobY);
     ctx.scale(scaleX, scaleY);
 
     // Body glow
-    ctx.shadowColor = this.isDashing ? "#ffffff" : "#00f0ff";
-    ctx.shadowBlur = this.isDashing ? 22 : 14;
+    ctx.shadowColor = this.form === "tiny" ? "#38ff9c" : "#00f0ff";
+    ctx.shadowBlur = 14;
 
     // Main body
     ctx.beginPath();
-    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-    ctx.fillStyle = this.isDashing ? "#e0ffff" : "#00f0ff";
+    ctx.roundRect(-this.width * 0.5, -this.height * 0.5, this.width, this.height, 7);
+    ctx.fillStyle = this.form === "tiny" ? "#38ff9c" : "#00f0ff";
     ctx.fill();
 
     // Visor / Eyes facing direction
     ctx.shadowBlur = 0;
-    const eyeOffsetX = this.facing * this.radius * 0.32;
+    const eyeOffsetX = this.facing * this.width * 0.22;
+    const visorW = this.width * 0.55;
+    const visorH = Math.max(6, this.height * 0.22);
+    const visorY = -this.height * 0.22;
+
     ctx.fillStyle = "#060913";
     ctx.beginPath();
-    ctx.roundRect(
-      eyeOffsetX - this.radius * 0.35,
-      -this.radius * 0.25,
-      this.radius * 0.7,
-      this.radius * 0.42,
-      4
-    );
+    ctx.roundRect(eyeOffsetX - visorW * 0.5, visorY, visorW, visorH, 3);
     ctx.fill();
 
     // Glowing eye dot
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(eyeOffsetX + this.facing * 2, -this.radius * 0.04, 2.2, 0, Math.PI * 2);
+    ctx.arc(eyeOffsetX + this.facing * 2, visorY + visorH * 0.5, 2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
-
-    // Dash cooldown ring
-    if (this.cooldownTimer > 0) {
-      const progress = 1 - this.cooldownTimer / this.dashCooldown;
-      ctx.beginPath();
-      ctx.arc(
-        this.x,
-        this.y,
-        this.radius + 5,
-        -Math.PI / 2,
-        -Math.PI / 2 + Math.PI * 2 * progress
-      );
-      ctx.strokeStyle = "rgba(0, 240, 255, 0.55)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
   }
 }
