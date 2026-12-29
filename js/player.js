@@ -37,13 +37,14 @@ export class Player {
     return false;
   }
 
-  toggleForm(arena, platforms = []) {
+  toggleForm(arena, platforms = [], obstacles = []) {
     const nextForm = this.form === "large" ? "tiny" : "large";
     const spec = this.forms[nextForm];
 
     // Prevent unfair collision when growing into a tight space
     if (nextForm === "large") {
       const oldHalfH = this.height * 0.5;
+      const newHalfW = spec.width * 0.5;
       const newHalfH = spec.height * 0.5;
       const newY = this.y + oldHalfH - newHalfH;
       const newTop = newY - newHalfH;
@@ -54,6 +55,11 @@ export class Player {
         const p = platforms[i];
         const withinX = this.x + spec.width * 0.4 > p.x && this.x - spec.width * 0.4 < p.x + p.w;
         if (withinX && newTop < p.y + p.h && newY + newHalfH > p.y + p.h) {
+          return false;
+        }
+      }
+      for (let i = 0; i < obstacles.length; i++) {
+        if (obstacles[i].collidesWith(this.x, newY, newHalfW, newHalfH)) {
           return false;
         }
       }
@@ -75,7 +81,7 @@ export class Player {
     return true;
   }
 
-  update(dt, input, arena, platforms = []) {
+  update(dt, input, arena, platforms = [], obstacles = []) {
     this.animTime += dt;
     const move = input.getMoveVector();
 
@@ -86,7 +92,7 @@ export class Player {
     // Instant form switch (Shift)
     this.justTransformed = null;
     if (input.consumeFormSwitch()) {
-      this.toggleForm(arena, platforms);
+      this.toggleForm(arena, platforms, obstacles);
     }
 
     // Smooth visual size interpolation
@@ -117,7 +123,7 @@ export class Player {
     const halfW = this.width * 0.5;
     const halfH = this.height * 0.5;
 
-    // Horizontal move + arena clamp
+    // Horizontal move + arena & obstacle clamp
     this.x += this.vx * dt;
     const minX = arena.x + halfW;
     const maxX = arena.x + arena.w - halfW;
@@ -129,10 +135,36 @@ export class Player {
       this.vx = 0;
     }
 
-    // Vertical move + platform collision
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      if (o.collidesWith(this.x, this.y, halfW, halfH)) {
+        if (this.vx > 0) {
+          this.x = o.x - halfW;
+        } else if (this.vx < 0) {
+          this.x = o.x + o.w + halfW;
+        }
+        this.vx = 0;
+      }
+    }
+
+    // Vertical move + platform & obstacle collision
     const prevBottom = this.y + halfH;
     this.y += this.vy * dt;
     this.grounded = false;
+
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      if (o.collidesWith(this.x, this.y, halfW, halfH)) {
+        if (this.vy >= 0) {
+          this.y = o.y - halfH;
+          this.vy = 0;
+          this.grounded = true;
+        } else {
+          this.y = o.y + o.h + halfH;
+          this.vy = 0;
+        }
+      }
+    }
 
     for (let i = 0; i < platforms.length; i++) {
       const p = platforms[i];

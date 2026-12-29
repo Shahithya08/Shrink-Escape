@@ -1,5 +1,5 @@
 import { Player } from "./player.js";
-import { Orb, Hazard } from "./obstacles.js";
+import { Orb, Hazard, Obstacle } from "./obstacles.js";
 
 const BEST_SCORE_KEY = "shrink_escape_best_score";
 
@@ -28,6 +28,16 @@ export class Game {
       { x: 160, y: 360, w: 180, h: 18 }, // Left mid platform
       { x: 560, y: 360, w: 180, h: 18 }, // Right mid platform
       { x: 340, y: 230, w: 220, h: 18 }, // Upper center platform
+    ];
+
+    this.obstacles = [
+      // Low ceiling above main ground (28px clearance: Tiny fits, Large blocked)
+      new Obstacle(230, 420, 110, 52, "low_ceiling"),
+      // Narrow gap pillars on right side of main ground (22px gap: Tiny fits, Large blocked)
+      new Obstacle(580, 430, 18, 70, "narrow_gap"),
+      new Obstacle(620, 430, 18, 70, "narrow_gap"),
+      // Full barrier on upper center platform
+      new Obstacle(440, 180, 20, 50, "full_barrier"),
     ];
 
     this.player = null;
@@ -166,7 +176,7 @@ export class Game {
       return;
     }
 
-    this.player.update(dt, this.input, this.arena, this.platforms);
+    this.player.update(dt, this.input, this.arena, this.platforms, this.obstacles);
 
     if (this.player.justTransformed) {
       const color = this.player.justTransformed === "tiny" ? "#38ff9c" : "#00f0ff";
@@ -345,6 +355,11 @@ export class Game {
     ctx.shadowBlur = 12;
     ctx.strokeRect(this.arena.x, this.arena.y, this.arena.w, this.arena.h);
     ctx.restore();
+
+    // Obstacles
+    for (let i = 0; i < this.obstacles.length; i++) {
+      this.obstacles[i].draw(ctx);
+    }
 
     // Orbs & Hazards
     for (let i = 0; i < this.orbs.length; i++) {

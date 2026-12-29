@@ -84,3 +84,33 @@ export class Hazard {
     ctx.restore();
   }
 }
+
+export class Obstacle {
+  constructor(x, y, w, h, type = "full_barrier") {
+    this.x = x;
+    this.y = y;
+    this.w = w;
+    this.h = h;
+    this.type = type; // 'low_ceiling' | 'narrow_gap' | 'full_barrier'
+  }
+
+  collidesWith(cx, cy, halfW, halfH) {
+    return (
+      cx + halfW > this.x &&
+      cx - halfW < this.x + this.w &&
+      cy + halfH > this.y &&
+      cy - halfH < this.y + this.h
+    );
+  }
+
+  draw(ctx) {
+    ctx.save();
+    ctx.fillStyle = this.type === "low_ceiling" ? "#262042" : "#2d1b2e";
+    ctx.fillRect(this.x, this.y, this.w, this.h);
+
+    ctx.strokeStyle = this.type === "low_ceiling" ? "#a855f7" : "#ff6b35";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(this.x, this.y, this.w, this.h);
+    ctx.restore();
+  }
+}
