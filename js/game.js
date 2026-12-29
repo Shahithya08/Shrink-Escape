@@ -22,6 +22,14 @@ export class Game {
     this.minArenaSize = 90;
     this.shrinkRate = 18; // pixels per second on each side total
 
+    this.spawnPoint = { x: 450, y: 470 };
+    this.platforms = [
+      { x: 140, y: 500, w: 620, h: 24 }, // Main ground platform
+      { x: 160, y: 360, w: 180, h: 18 }, // Left mid platform
+      { x: 560, y: 360, w: 180, h: 18 }, // Right mid platform
+      { x: 340, y: 230, w: 220, h: 18 }, // Upper center platform
+    ];
+
     this.player = null;
     this.orbs = [];
     this.hazards = [];
@@ -42,7 +50,7 @@ export class Game {
       h: this.worldHeight - 40,
     };
     this.initialArea = this.arena.w * this.arena.h;
-    this.player = new Player(this.worldWidth / 2, this.worldHeight / 2);
+    this.player = new Player(this.spawnPoint.x, this.spawnPoint.y);
     this.orbs = [];
     this.hazards = [];
     this.particles = [];
@@ -267,6 +275,28 @@ export class Game {
       ctx.lineTo(this.arena.x + this.arena.w, gy);
     }
     ctx.stroke();
+
+    // Ground platforms
+    for (let i = 0; i < this.platforms.length; i++) {
+      const p = this.platforms[i];
+      ctx.fillStyle = "#162038";
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = "rgba(0, 240, 255, 0.45)";
+      ctx.fillRect(p.x, p.y, p.w, 3);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    }
+
+    // Player spawn point marker
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(this.spawnPoint.x, this.spawnPoint.y, 18, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.restore();
 
     // Shrinking arena border
     ctx.save();
